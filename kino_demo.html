@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Онлайн-кинотеатр — демо</title>
+  <style>
+    :root{--bg:#f5f5f5;--card:#ffffff;--text:#222;--muted:#666;--primary:#4caf50;--accent:#222}
+    [data-theme="dark"]{--bg:#0f1720;--card:#111827;--text:#e6eef6;--muted:#9aa6b2;--primary:#22c55e;--accent:#fff}
+    *{box-sizing:border-box}
+    body{font-family:Inter, Roboto, Arial, "Helvetica Neue", sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    header{background:var(--accent);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:18px}
+    .container{max-width:1100px;margin:24px auto;padding:20px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(16,24,40,0.06)}
+    .row{display:flex;gap:20px}
+    .col{flex:1}
+    .sidebar{width:320px}
+    .movies-grid{display:grid;grid-template-columns:repeat(1,1fr);gap:12px}
+    .movie-card{display:flex;gap:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(0,0,0,0.02),transparent);align-items:center}
+    .poster{width:96px;height:136px;border-radius:6px;flex-shrink:0;background:#ddd;display:flex;align-items:center;justify-content:center}
+    .movie-info{flex:1}
+    .movie-info h3{margin:0 0 4px 0;font-size:16px}
+    .movie-meta{color:var(--muted);font-size:13px;margin-bottom:8px}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:transparent;cursor:pointer}
+    .btn-primary{background:var(--primary);color:#fff;border:none}
+    .control{margin-bottom:12px}
+    label{display:block;font-weight:600;margin-bottom:6px}
+    select,input{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd}
+    .seat-grid{display:grid;grid-template-columns:repeat(8,44px);gap:10px;justify-content:center;margin:18px 0}
+    .seat{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#e6e6e6;cursor:pointer}
+    .seat.occupied{background:#777;color:#fff;cursor:not-allowed}
+    .seat.selected{background:var(--primary);color:#fff}
+    .summary{padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(0,0,0,0.02),transparent);} 
+    .center{display:flex;align-items:center;justify-content:center}
+    .top-controls{display:flex;gap:12px;align-items:center}
+    .footer{margin-top:20px;color:var(--muted);font-size:13px}
+    .toggle{background:transparent;border:1px solid rgba(255,255,255,0.12);padding:6px 10px;border-radius:8px;color:inherit;cursor:pointer}
+    @media(max-width:900px){.row{flex-direction:column}.sidebar{width:100%}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Онлайн-кинотеатр</h1>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="toggle" id="themeToggle">Тёмная тема</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="row">
+      <div class="col">
+        <h2>1. Выберите фильм</h2>
+        <div class="movies-grid" id="movies"></div>
+
+        <h2 style="margin-top:20px">2. Выберите зал и дату</h2>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:180px" class="control">
+            <label for="hallSelect">Зал</label>
+            <select id="hallSelect"></select>
+          </div>
+          <div style="flex:1;min-width:180px" class="control">
+            <label for="dateSelect">Дата</label>
+            <select id="dateSelect"></select>
+          </div>
+          <div style="flex:1;min-width:180px" class="control">
+            <label for="timeSelect">Время</label>
+            <select id="timeSelect"></select>
+          </div>
+        </div>
+
+        <h2 style="margin-top:20px">3. Выберите место</h2>
+        <div id="seatArea">
+          <div class="seat-grid" id="seatGrid"></div>
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <h3>Сводка заказа</h3>
+        <div class="summary" id="summary">
+          <div>Фильм: <span id="s_movie">—</span></div>
+          <div>Зал: <span id="s_hall">—</span></div>
+          <div>Дата/Время: <span id="s_datetime">—</span></div>
+          <div>Места: <span id="s_seats">—</span></div>
+          <div style="margin-top:10px;font-weight:700">Итого: <span id="s_price">0</span> руб.</div>
+          <div style="margin-top:12px">
+            <button class="btn btn-primary" id="buyBtn">Купить</button>
+          </div>
+        </div>
+        <div class="footer">
+          <p>Демо-версия. Все транзакции симулируются локально.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment modal (simple) -->
+  <div id="paymentModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
+    <div style="background:var(--card);padding:18px;border-radius:12px;width:420px;margin:auto;box-shadow:0 12px 40px rgba(2,6,23,0.5)">
+      <h3>Оплата</h3>
+      <div style="margin-bottom:8px"><label>Номер карты</label><input id="cardNumber" placeholder="4444 3333 2222 1111"></div>
+      <div style="display:flex;gap:8px"><div style="flex:1"><label>MM/YY</label><input id="cardExp" placeholder="12/26"></div><div style="flex:1"><label>CVC</label><input id="cardCvc" placeholder="123"></div></div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+        <button id="cancelPay" class="btn">Отмена</button>
+        <button id="confirmPay" class="btn btn-primary">Оплатить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket modal -->
+  <div id="ticketModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
+    <div style="background:var(--card);padding:18px;border-radius:12px;width:520px;margin:auto;box-shadow:0 12px 40px rgba(2,6,23,0.5)">
+      <h3>Ваш билет</h3>
+      <div id="ticketContent"></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end"><button id="closeTicket" class="btn">Закрыть</button></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Demo data ---
+    const movies = [
+      {id:1,title:'Аватар 3',genre:'Фантастика',duration:150,posterColor:'#7dd3fc'},
+      {id:2,title:'Интерстеллар',genre:'Фантастика',duration:169,posterColor:'#f9a8d4'},
+      {id:3,title:'Начало',genre:'Триллер',duration:148,posterColor:'#fde68a'}
+    ];
+
+    const halls = [
+      {id:1,name:'Зал 1',rows:4,cols:8,price:350},
+      {id:2,name:'VIP-зал',rows:4,cols:8,price:650}
+    ];
+
+    // Generate next 7 days
+    function getNextDates(n=7){
+      const d=[];
+      for(let i=0;i<n;i++){
+        const dt=new Date();
+        dt.setDate(dt.getDate()+i);
+        d.push(new Date(dt));
+      }
+      return d;
+    }
+
+    const dates = getNextDates(7);
+    const times = ['11:00','14:00','17:00','20:00'];
+
+    // state
+    let state = {movie:null,hall:null,date:null,time:null,selectedSeats:[]};
+
+    // render movies
+    const moviesRoot = document.getElementById('movies');
+    movies.forEach(m=>{
+      const card=document.createElement('div');card.className='movie-card';
+      const poster=document.createElement('div');poster.className='poster';poster.style.background=m.posterColor;
+      poster.innerHTML=`<strong style="font-size:12px;color:#111">PSTER</strong>`;
+      const info=document.createElement('div');info.className='movie-info';
+      info.innerHTML=`<h3>${m.title}</h3><div class="movie-meta">${m.genre} • ${m.duration} мин.</div>`;
+      const btn=document.createElement('button');btn.className='btn';btn.textContent='Выбрать';btn.onclick=()=>selectMovie(m.id);
+      info.appendChild(btn);
+      card.appendChild(poster);card.appendChild(info);moviesRoot.appendChild(card);
+    });
+
+    // fill halls
+    const hallSelect=document.getElementById('hallSelect');
+    halls.forEach(h=>{ const opt=document.createElement('option');opt.value=h.id;opt.textContent=h.name;hallSelect.appendChild(opt) });
+
+    // fill dates
+    const dateSelect=document.getElementById('dateSelect');
+    dates.forEach(d=>{ const opt=document.createElement('option'); const s=d.toLocaleDateString('ru-RU'); opt.value=d.toISOString().slice(0,10); opt.textContent=s; dateSelect.appendChild(opt) });
+
+    // fill times
+    const timeSelect=document.getElementById('timeSelect');
+    times.forEach(t=>{ const opt=document.createElement('option'); opt.value=t; opt.textContent=t; timeSelect.appendChild(opt) });
+
+    hallSelect.onchange = updateStateFromControls;
+    dateSelect.onchange = updateStateFromControls;
+    timeSelect.onchange = updateStateFromControls;
+
+    function selectMovie(id){
+      state.movie = movies.find(m=>m.id===id);
+      document.getElementById('s_movie').textContent=state.movie.title;
+      refreshSessions();
+      renderSeats();
+    }
+
+    function updateStateFromControls(){
+      state.hall = halls.find(h=>h.id==hallSelect.value);
+      state.date = dateSelect.value;
+      state.time = timeSelect.value;
+      document.getElementById('s_hall').textContent = state.hall ? state.hall.name : '—';
+      document.getElementById('s_datetime').textContent = state.date && state.time ? (new Date(state.date).toLocaleDateString('ru-RU') + ' ' + state.time) : '—';
+      renderSeats();
+    }
+
+    function refreshSessions(){
+      // defaults
+      hallSelect.value = halls[0].id;
+      dateSelect.value = dates[0].toISOString().slice(0,10);
+      timeSelect.value = times[0];
+      updateStateFromControls();
+    }
+
+    // seats simulation: store occupancy in localStorage per movie-hall-date-time
+    function seatKey(){
+      return `seats_${state.movie ? state.movie.id : 'none'}_${state.hall ? state.hall.id : 'none'}_${state.date || 'none'}_${state.time || 'none'}`;
+    }
+
+    function getOccupied(){ const raw=localStorage.getItem(seatKey()); return raw ? JSON.parse(raw) : []; }
+    function setOccupied(arr){ localStorage.setItem(seatKey(), JSON.stringify(arr)) }
+
+    function renderSeats(){
+      const grid=document.getElementById('seatGrid');
+      grid.innerHTML='';
+      state.selectedSeats=[];
+      updateSummary();
+
+      if(!state.movie){ grid.innerHTML='<div class="center">Пожалуйста, сначала выберите фильм</div>'; return }
+      if(!state.hall){ grid.innerHTML='<div class="center">Выберите зал</div>'; return }
+      if(!state.date || !state.time){ grid.innerHTML='<div class="center">Выберите дату и время</div>'; return }
+
+      const occupied = getOccupied();
+      const rows=state.hall.rows;
+      const cols=state.hall.cols;
+
+      for(let r=0;r<rows;r++){
+        for(let c=0;c<cols;c++){
+          const num = r*cols + c + 1;
+          const btn = document.createElement('div');
+          btn.className='seat';
+          btn.textContent=num;
+          const id = `s_${num}`;
+          btn.id=id;
+          if(occupied.includes(num)) btn.classList.add('occupied');
+          btn.onclick = ()=>{
+            if(btn.classList.contains('occupied')) return;
+            if(btn.classList.contains('selected')){
+              btn.classList.remove('selected');
+              state.selectedSeats = state.selectedSeats.filter(x=>x!==num);
+            } else {
+              btn.classList.add('selected');
+              state.selectedSeats.push(num);
+            }
+            updateSummary();
+          };
+          grid.appendChild(btn);
+        }
+      }
+    }
+
+    function updateSummary(){
+      document.getElementById('s_seats').textContent = state.selectedSeats.length ? state.selectedSeats.join(', ') : '—';
+      const price = state.selectedSeats.length * (state.hall ? state.hall.price : 0);
+      document.getElementById('s_price').textContent = price;
+    }
+
+    document.getElementById('buyBtn').onclick = ()=>{
+      if(!state.movie){ alert('Выберите фильм'); return }
+      if(!state.hall){ alert('Выберите зал'); return }
+      if(!state.date || !state.time){ alert('Выберите дату и время'); return }
+      if(state.selectedSeats.length===0){ alert('Выберите хотя бы одно место'); return }
+      document.getElementById('paymentModal').style.display='flex';
+    }
+
+    document.getElementById('cancelPay').onclick = ()=>{ document.getElementById('paymentModal').style.display='none' }
+    document.getElementById('confirmPay').onclick = ()=>{ document.getElementById('paymentModal').style.display='none'; succeedPayment(); }
+
+    function succeedPayment(){
+      const occ = getOccupied();
+      const merged = Array.from(new Set([...occ,...state.selectedSeats]));
+      setOccupied(merged);
+
+      const ticket = {
+        movie: state.movie.title,
+        hall: state.hall.name,
+        datetime: new Date(state.date).toLocaleDateString('ru-RU') + ' ' + state.time,
+        seats: state.selectedSeats.slice(),
+        total: state.selectedSeats.length * state.hall.price,
+        id: 'T'+Math.floor(Math.random()*900000+100000)
+      };
+      showTicket(ticket);
+      renderSeats();
+    }
+
+    function showTicket(t){
+      document.getElementById('ticketContent').innerHTML = `
+        <div><strong>Фильм:</strong> ${t.movie}</div>
+        <div><strong>Зал:</strong> ${t.hall}</div>
+        <div><strong>Дата/время:</strong> ${t.datetime}</div>
+        <div><strong>Места:</strong> ${t.seats.join(', ')}</div>
+        <div style="margin-top:8px;font-weight:700">Сумма: ${t.total} руб.</div>
+        <div style="margin-top:12px">Номер билета: <strong>${t.id}</strong></div>
+        <div style="margin-top:12px">QR-код:</div>
+        <div style="margin-top:8px"><canvas id="qrCanvas" width="160" height="160" style="border-radius:8px;background:#fff"></canvas></div>
+      `;
+      document.getElementById('ticketModal').style.display='flex';
+
+      // draw simple QR-like
+      const c = document.getElementById('qrCanvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle='#000'; ctx.fillRect(0,0,160,160);
+      ctx.fillStyle='#fff';
+      for(let i=0;i<40;i+=4){
+        for(let j=0;j<40;j+=4){
+          if(Math.random()>0.5) ctx.fillRect(4*i/1,4*j/1,3,3);
+        }
+      }
+    }
+
+    document.getElementById('closeTicket').onclick = ()=>{ document.getElementById('ticketModal').style.display='none' }
+
+    // theme
+    const themeToggle=document.getElementById('themeToggle');
+    themeToggle.onclick=()=>{
+      const root=document.documentElement;
+      if(root.getAttribute('data-theme')==='dark'){
+        root.removeAttribute('data-theme');
+        themeToggle.textContent='Тёмная тема';
+      } else {
+        root.setAttribute('data-theme','dark');
+        themeToggle.textContent='Светлая тема';
+      }
+    }
+
+    // init defaults
+    hallSelect.value = halls[0].id;
+    dateSelect.value = dates[0].toISOString().slice(0,10);
+    timeSelect.value = times[0];
+    state.hall = halls[0];
+    state.date = dateSelect.value;
+    state.time = timeSelect.value;
+
+    // initial render
+    renderSeats();
+  </script>
+</body>
+</html>
